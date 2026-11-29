@@ -3,6 +3,9 @@ project:
   output-dir: docs
   resources:
       - "cv1.pdf"
+execute:
+  freeze: auto
+  
 website:
   title: "Aida Camacho Ponce de Leon"
   description: "Research, data, cities, energy, and the environment"

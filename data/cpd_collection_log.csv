@@ -1,2 +1,2 @@
 endpoint,query,result_level,sort,retrieved_at_utc,raw_results,documents_with_text
-https://api.govinfo.gov/search,"collection:(CPD) AND ""Xi Jinping"" AND publishdate:range(2021-01-20,)",package,publishdate ASC,2026-11-09 01:36:21 UTC,351,238
+https://api.govinfo.gov/search,"collection:(CPD) AND ""Xi Jinping"" AND publishdate:range(2021-01-20,)",package,publishdate ASC,2026-11-29 15:32:00 UTC,403,266

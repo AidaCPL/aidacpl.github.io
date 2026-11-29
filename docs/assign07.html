@@ -723,9 +723,9 @@ NULL</code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>         bucket quota_used quota_limit quota_remaining reset_time
-1          data          0       10000           10000 2026-11-29
-2        search          0         100             100 2026-11-29
-3 video_uploads          0         100             100 2026-11-29
+1          data          0       10000           10000 2026-11-30
+2        search          0         100             100 2026-11-30
+3 video_uploads          0         100             100 2026-11-30
   requests_last_minute
 1                    0
 2                    0
@@ -814,7 +814,7 @@ NULL</code></pre>
 <span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(pre_overlap)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 25</code></pre>
+<pre><code>[1] 24</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -828,7 +828,7 @@ NULL</code></pre>
 <span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(pre_overlap) <span class="sc">/</span> <span class="fu">length</span>(pre_union) <span class="sc">*</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 14.88095</code></pre>
+<pre><code>[1] 13.71429</code></pre>
 </div>
 </div>
 <p>Percentage of the combined unique videos that appear in both lists is 16.26%</p>
@@ -878,8 +878,8 @@ NULL</code></pre>
 <pre><code># A tibble: 2 × 7
   period ordering  total_reported rows_received duplicates unique_videos overlap
   &lt;chr&gt;  &lt;chr&gt;              &lt;int&gt;         &lt;int&gt;      &lt;int&gt;         &lt;int&gt;   &lt;int&gt;
-1 Before relevance        1000000           100          1            99      25
-2 Before viewCount        1000000           100          6            94      25</code></pre>
+1 Before relevance        1000000           100          0           100      24
+2 Before viewCount        1000000           100          1            99      24</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -925,29 +925,29 @@ NULL</code></pre>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>                                     channel_title  n period  ordering
-1                    Election Predictions Official  7 Before relevance
+1                               Al Jazeera English 12 Before relevance
 2                                FRANCE 24 English  7 Before relevance
-3                                              CNN  6 Before relevance
-4                             Let's Talk Elections  6 Before relevance
+3                             Let's Talk Elections  5 Before relevance
+4                                              CNN  4 Before relevance
 5                                          DW News  4 Before relevance
-6                              India Global Review  3 Before relevance
-7  Institute of Politics at Harvard Kennedy School  3 Before relevance
-8                                         NBC News  3 Before relevance
-9                               Al Jazeera English  2 Before relevance
-10                            Bloomberg Television  2 Before relevance
-11                                             CNN 32 Before viewCount
-12                                        NBC News  5 Before viewCount
-13                              Al Jazeera English  4 Before viewCount
-14                                          MS NOW  4 Before viewCount
-15                                      CNN-News18  3 Before viewCount
-16                                TLDR News Global  3 Before viewCount
-17                                        BBC News  2 Before viewCount
+6                    Election Predictions Official  4 Before relevance
+7                                       CNN-News18  3 Before relevance
+8                              India Global Review  3 Before relevance
+9  Institute of Politics at Harvard Kennedy School  3 Before relevance
+10                                        NBC News  3 Before relevance
+11                                             CNN 30 Before viewCount
+12                                          MS NOW  7 Before viewCount
+13                                        NBC News  6 Before viewCount
+14                              Al Jazeera English  4 Before viewCount
+15                                      CNN-News18  4 Before viewCount
+16                                        BBC News  3 Before viewCount
+17                                TLDR News Global  3 Before viewCount
 18                                        CBS News  2 Before viewCount
 19                                 Financial Times  2 Before viewCount
 20                                   Guardian News  2 Before viewCount
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:18:55  
+function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-29 09:34:08  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1084,19 +1084,19 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 9       I&amp;#39;ve studied 1000&amp;#39;s of data points. Here&amp;#39;s my midterm prediction.
 10                            Midterms 2026: Verliert Donald Trump jetzt seine Macht?
    view_count comment_count
-1     9131797         13187
-2     5183167          3855
-3     4154710          1006
-4     3860556          1439
-5     3687360          6978
-6     3556798          3225
-7     3332773          5104
-8     2933467          3933
-9     2790847          6802
-10    2777320          2061
+1     9151069         13199
+2     5184187          3857
+3     4154904          1006
+4     3861991          1439
+5     3687379          6978
+6     3556832          3225
+7     3332808          5104
+8     2933486          3933
+9     2790867          6801
+10    2777363          2061
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:18:55  
+function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-29 09:34:08  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1145,29 +1145,29 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>                                     channel_title               channel_id  n
-1                                              CNN UCupvZG-5ko_eiXAupbDfxWw 33
-2                    Election Predictions Official UCB0kGZ75LjKETjjCAgSvZ_A  7
+1                                              CNN UCupvZG-5ko_eiXAupbDfxWw 30
+2                               Al Jazeera English UCNye-wNBqNL5ZzHSJj3l8Bg 15
 3                                FRANCE 24 English UCQfwfsi5VrQ8yKZ-UWmAEFg  7
-4                               Al Jazeera English UCNye-wNBqNL5ZzHSJj3l8Bg  6
-5                             Let's Talk Elections UCZ0H9_lidl67AqiC9-RxfvA  6
-6                                         NBC News UCeY0bbntWzzVIaj2z3QigXg  6
-7                                       CNN-News18 UCef1-8eOpJgud7szVPlZQAQ  5
+4                                           MS NOW UCaXkIU1QidjPwiAYu6GcHjg  7
+5                                         NBC News UCeY0bbntWzzVIaj2z3QigXg  7
+6                                       CNN-News18 UCef1-8eOpJgud7szVPlZQAQ  6
+7                             Let's Talk Elections UCZ0H9_lidl67AqiC9-RxfvA  5
 8                                          DW News UCknLrEdhRCp1aegoMqRaCZg  4
-9                                           MS NOW UCaXkIU1QidjPwiAYu6GcHjg  4
+9                    Election Predictions Official UCB0kGZ75LjKETjjCAgSvZ_A  4
 10                                        BBC News UC16niRr50-MSBwiO3YDb3RA  3
-11                             India Global Review UC83iGbaOhZR8AWNYYNzSNjg  3
-12 Institute of Politics at Harvard Kennedy School UCbsnZhYv_NB31qetOdTTWKA  3
-13                                TLDR News Global UC-uhvujip5deVcEtLxnW8qg  3
-14                            Bloomberg Television UCIALMKvObZNtJ6AmdCLP7Lg  2
-15                                        CBS News UC8p1vwvWtl6T73JiExfWs1g  2
-16                                    CGTN America UCj7wKsOBhRD9Jy4yahkMRMw  2
-17                                       EUREKA US UCgKehuPjghhQu-gq1EeM7IQ  2
-18                                   Election Time UC4bC-T3iypwMjLd-teG-sgQ  2
-19                      FOX 9 Minneapolis-St. Paul UClwddNv0Cr6SIEGkzVK886w  2
-20                                 Financial Times UCoUxsWakJucWg46KW5RsvPw  2
+11                                        CBS News UC8p1vwvWtl6T73JiExfWs1g  3
+12                             India Global Review UC83iGbaOhZR8AWNYYNzSNjg  3
+13 Institute of Politics at Harvard Kennedy School UCbsnZhYv_NB31qetOdTTWKA  3
+14                                TLDR News Global UC-uhvujip5deVcEtLxnW8qg  3
+15                    The United States Chronicles UCFHcIAGr2e9sLp4qYlKRSnw  3
+16                            Bloomberg Television UCIALMKvObZNtJ6AmdCLP7Lg  2
+17                                    CGTN America UCj7wKsOBhRD9Jy4yahkMRMw  2
+18                                       EUREKA US UCgKehuPjghhQu-gq1EeM7IQ  2
+19                                   Election Time UC4bC-T3iypwMjLd-teG-sgQ  2
+20                      FOX 9 Minneapolis-St. Paul UClwddNv0Cr6SIEGkzVK886w  2
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:18:55  
+function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-29 09:34:08  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1186,7 +1186,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 1     CBS TEXAS UCxMXl9L79X1Mq_4iwCOyPFg 1
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:18:55  
+function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-29 09:34:08  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1222,25 +1222,26 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>                channel_title               channel_id  n
-1                    Fox News UCXIJgqnII2ZOINSWNOGFThA 11
-2              FOX 26 Houston UC4OqEJz6oABzz_7nu29zF3A  7
-3              Fox News Clips UCqlYzSgsh5jdtWYfVIBoTDw  7
-4     FOX 4 Dallas-Fort Worth UCruQg25yVBppUWjza8AlyZA  6
+1              FOX 26 Houston UC4OqEJz6oABzz_7nu29zF3A 12
+2              Fox News Clips UCqlYzSgsh5jdtWYfVIBoTDw  8
+3                    Fox News UCXIJgqnII2ZOINSWNOGFThA  6
+4     FOX 4 Dallas-Fort Worth UCruQg25yVBppUWjza8AlyZA  5
 5  FOX 9 Minneapolis-St. Paul UClwddNv0Cr6SIEGkzVK886w  3
 6        Let's Talk Elections UCZ0H9_lidl67AqiC9-RxfvA  3
 7              FOX 10 Phoenix UCNjfNLnQYbjBEvnS8KFuyGQ  2
-8                Fox Business UCCXoCcu9Rp7NPbTzIvogpZg  2
-9            LiveNOW from FOX UCJg9wBPyKMNA5sRDnvzmkdg  2
-10                BETNetworks UCcVqCJ_9owb1zM43vqswMNQ  1
-11        FOX 29 Philadelphia UCqdOvfSmM2NKRNE0FSbATuw  1
-12               FOX 7 Austin UC5maSolHQX9er0BOxrzjMwA  1
-13          FOX News Podcasts UCh13rzqPKn5c24RU9tLz_TQ  1
-14   Isiah Factor: Uncensored UCEySrMTVj6OJhYQsssqeCKQ  1
-15            LastWeekTonight UC3XTzVzaHQEd30rQbuvCtTQ  1
-16         Stick to the Facts UCpvc15ChcMcI-FpdSoYu4zQ  1
+8           FOX News Podcasts UCh13rzqPKn5c24RU9tLz_TQ  2
+9                 BETNetworks UCcVqCJ_9owb1zM43vqswMNQ  1
+10               FOX 7 Austin UC5maSolHQX9er0BOxrzjMwA  1
+11               Fox Business UCCXoCcu9Rp7NPbTzIvogpZg  1
+12   Isiah Factor: Uncensored UCEySrMTVj6OJhYQsssqeCKQ  1
+13            LastWeekTonight UC3XTzVzaHQEd30rQbuvCtTQ  1
+14           LiveNOW from FOX UCJg9wBPyKMNA5sRDnvzmkdg  1
+15               Mark Halvern UCxzCOM20_Yp47_6rMnG7lGQ  1
+16                    NTX Now UCpfW3xcy4UlyM5b8-XtktPA  1
+17         Stick to the Facts UCpvc15ChcMcI-FpdSoYu4zQ  1
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 1  results_found: 50  timestamp: 2026-11-28 22:18:59  
+function: yt_search  api_calls: 1  results_found: 50  timestamp: 2026-11-29 09:34:12  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1305,16 +1306,16 @@ function: yt_search  api_calls: 1  results_found: 50  timestamp: 2026-11-28 22:1
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>                channel_id    title country subscriber_count video_count
-1 UCXIJgqnII2ZOINSWNOGFThA Fox News      US         15600000      148289
-2 UCeY0bbntWzzVIaj2z3QigXg NBC News    &lt;NA&gt;         12200000      104249
-3 UCBu0KdNokE4MqdkacvH37_A     WFAA      US          2200000      127126
+1 UCeY0bbntWzzVIaj2z3QigXg NBC News    &lt;NA&gt;         12200000      104257
+2 UCXIJgqnII2ZOINSWNOGFThA Fox News      US         15600000      148306
+3 UCBu0KdNokE4MqdkacvH37_A     WFAA      US          2200000      127132
    view_count
-1 27656734886
-2 10864205134
+1 10864205134
+2 27656734886
 3  2274306920
 
 --- Tuber Metadata ---
-function: get_channel_details  api_calls: 1  results_found: 3  timestamp: 2026-11-28 22:18:59  
+function: get_channel_details  api_calls: 1  results_found: 3  timestamp: 2026-11-29 09:34:12  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -1475,7 +1476,7 @@ NULL</code></pre>
   channel_title pages oldest_date reached_start
   &lt;chr&gt;         &lt;int&gt; &lt;date&gt;      &lt;lgl&gt;        
 1 NBC News         93 2026-08-31  TRUE         
-2 Fox News         96 2026-08-31  TRUE         
+2 Fox News         97 2026-08-31  TRUE         
 3 WFAA            141 2026-08-31  TRUE         </code></pre>
 </div>
 </div>
@@ -1574,11 +1575,11 @@ NULL</code></pre>
 <pre><code># A tibble: 6 × 6
   channel_title period total_uploads titles_kept titles_dropped percent_kept
   &lt;chr&gt;         &lt;chr&gt;          &lt;int&gt;       &lt;int&gt;          &lt;int&gt;        &lt;dbl&gt;
-1 Fox News      After           1402         104           1298         7.42
+1 Fox News      After           1420         104           1316         7.32
 2 Fox News      Before          3022         131           2891         4.33
-3 NBC News      After           1397         154           1243        11.0 
+3 NBC News      After           1405         155           1250        11.0 
 4 NBC News      Before          2889         190           2699         6.58
-5 WFAA          After           2004          91           1913         4.54
+5 WFAA          After           2010          92           1918         4.58
 6 WFAA          Before          4452         272           4180         6.11</code></pre>
 </div>
 </div>
@@ -1849,9 +1850,9 @@ $ actually_relevant &lt;chr&gt; NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, 
   &lt;chr&gt;         &lt;chr&gt;             &lt;int&gt;                 &lt;int&gt;              &lt;int&gt;
 1 Fox News      After               104                     0                  0
 2 Fox News      Before              131                     0                  0
-3 NBC News      After               154                     0                  2
+3 NBC News      After               155                     0                  3
 4 NBC News      Before              190                     0                  3
-5 WFAA          After                91                     0                 10
+5 WFAA          After                92                     0                 10
 6 WFAA          Before              272                     0                 31</code></pre>
 </div>
 </div>
@@ -2329,7 +2330,7 @@ $credential
 [1] "API key; public data only"
 
 $collected_at
-[1] "2026-11-29 04:23:07 UTC"
+[1] "2026-11-29 15:38:28 UTC"
 
 $period
 [1] "Before"
@@ -2487,7 +2488,7 @@ $retention
 [1] "Delete raw API data within 30 days"
 
 $delete_by
-[1] "2026-12-29T04:23:07Z"</code></pre>
+[1] "2026-12-29T15:38:28Z"</code></pre>
 </div>
 </div>
 </section>
@@ -2558,8 +2559,8 @@ $delete_by
 <pre><code># A tibble: 2 × 7
   period ordering  total_reported rows_received duplicates unique_videos overlap
   &lt;chr&gt;  &lt;chr&gt;              &lt;int&gt;         &lt;int&gt;      &lt;int&gt;         &lt;int&gt;   &lt;int&gt;
-1 After  relevance        1000000           100          0           100      38
-2 After  viewCount        1000000           100          0           100      38</code></pre>
+1 After  relevance        1000000           100          2            98      41
+2 After  viewCount        1000000           100          0           100      41</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show R code</summary>
@@ -2567,29 +2568,29 @@ $delete_by
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>          channel_title  n period  ordering
-1                   CNN 10  After relevance
+1                   CNN 11  After relevance
 2     FRANCE 24 English  4  After relevance
-3        The Daily Show  4  After relevance
-4              ABC News  3  After relevance
-5              CBS News  3  After relevance
-6               DW News  3  After relevance
-7    India Today Global  3  After relevance
-8       US Explains 168  3  After relevance
-9      Associated Press  2  After relevance
-10             NBC News  2  After relevance
-11                  CNN 22  After viewCount
+3              ABC News  3  After relevance
+4              CBS News  3  After relevance
+5               DW News  3  After relevance
+6    India Today Global  3  After relevance
+7        The Daily Show  3  After relevance
+8      Associated Press  2  After relevance
+9              NBC News  2  After relevance
+10            TRT World  2  After relevance
+11                  CNN 21  After viewCount
 12               MS NOW  4  After viewCount
-13             NBC News  4  After viewCount
-14           NDTV India  4  After viewCount
-15       The Daily Show  4  After viewCount
-16             BBC News  3  After viewCount
+13           NDTV India  4  After viewCount
+14             BBC News  3  After viewCount
+15             NBC News  3  After viewCount
+16       The Daily Show  3  After viewCount
 17             ABC News  2  After viewCount
 18 ABC News (Australia)  2  After viewCount
 19             CBS News  2  After viewCount
-20             ITV News  2  After viewCount
+20    FRANCE 24 English  2  After viewCount
 
 --- Tuber Metadata ---
-function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:23:32  
+function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-29 09:38:54  
 (Use tuber_info() for full metadata)</code></pre>
 </div>
 </div>
@@ -2701,9 +2702,9 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <pre><code># A tibble: 3 × 6
   channel_title total_uploads titles_kept also_in_search missed_by_search
   &lt;chr&gt;                 &lt;int&gt;       &lt;int&gt;          &lt;int&gt;            &lt;int&gt;
-1 Fox News               1402         104              0              104
-2 NBC News               1397         154              3              151
-3 WFAA                   2004          91              0               91
+1 Fox News               1420         104              0              104
+2 NBC News               1405         155              2              153
+3 WFAA                   2010          92              0               92
 # ℹ 1 more variable: in_search_but_dropped &lt;int&gt;</code></pre>
 </div>
 </div>
@@ -2780,10 +2781,10 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <pre><code># A tibble: 4 × 7
   period ordering  total_reported rows_received duplicates unique_videos overlap
   &lt;chr&gt;  &lt;chr&gt;              &lt;int&gt;         &lt;int&gt;      &lt;int&gt;         &lt;int&gt;   &lt;int&gt;
-1 Before relevance        1000000           100          1            99      25
-2 Before viewCount        1000000           100          6            94      25
-3 After  relevance        1000000           100          0           100      38
-4 After  viewCount        1000000           100          0           100      38</code></pre>
+1 Before relevance        1000000           100          0           100      24
+2 Before viewCount        1000000           100          1            99      24
+3 After  relevance        1000000           100          2            98      41
+4 After  viewCount        1000000           100          0           100      41</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -2807,13 +2808,13 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>         bucket quota_used quota_limit quota_remaining reset_time
-1          data        435       10000            9565 2026-11-29
-2        search         10         100              90 2026-11-29
-3 video_uploads          0         100             100 2026-11-29
+1          data        436       10000            9564 2026-11-30
+2        search         10         100              90 2026-11-30
+3 video_uploads          0         100             100 2026-11-30
   requests_last_minute
-1                  111
-2                  111
-3                  111</code></pre>
+1                  107
+2                  107
+3                  107</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -2837,7 +2838,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>         bucket quota_used initial_usage collection_usage
-1          data        435             0              435
+1          data        436             0              436
 2        search         10             0               10
 3 video_uploads          0             0                0</code></pre>
 </div>
@@ -2877,7 +2878,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
   bucket planned collection_usage difference
   &lt;chr&gt;    &lt;dbl&gt;            &lt;int&gt;      &lt;dbl&gt;
 1 search       8               10          2
-2 data       822              435       -387</code></pre>
+2 data       822              436       -386</code></pre>
 </div>
 </div>
 </section>
@@ -2946,7 +2947,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb169"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb169-1"><a href="#cb169-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(comments_all)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4999</code></pre>
+<pre><code>[1] 5003</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show R code</summary>
@@ -2976,7 +2977,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 3 NBC News      Before   900
 4 NBC News      After    900
 5 WFAA          Before   787
-6 WFAA          After    612</code></pre>
+6 WFAA          After    616</code></pre>
 </div>
 </div>
 </section>
@@ -3064,7 +3065,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 13 NBC News      After  Steve Korn…      531      300      300   231 TRUE       
 14 NBC News      After  Abdul El-S…     2237      300      300  1937 TRUE       
 15 NBC News      After  Steve Korn…      600      300      300   300 TRUE       
-16 WFAA          After  2026 Texas…       12       12       12     0 FALSE      
+16 WFAA          After  2026 Texas…       12       16       16    -4 FALSE      
 17 WFAA          After  Texas elec…      532      300      300   232 TRUE       
 18 WFAA          After  Latinos, S…      816      300      300   516 TRUE       
 # ℹ 3 more variables: top_level &lt;int&gt;, replies &lt;int&gt;, status &lt;chr&gt;</code></pre>
@@ -3201,9 +3202,9 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 1 Fox News      Before      900      0.0756      0.402            0
 2 Fox News      After       900      0.0833      0.386            0
 3 NBC News      Before      900      0.259       2.25             0
-4 NBC News      After       900      0.0744      2.79             0
+4 NBC News      After       900      0.0733      2.81             0
 5 WFAA          Before      787      0.395       2.45             0
-6 WFAA          After       612      0.283       2.12             0
+6 WFAA          After       616      0.286       2.11             0
 # ℹ 2 more variables: zero_like_share &lt;dbl&gt;, top_1_percent_like_share &lt;dbl&gt;</code></pre>
 </div>
 </div>
@@ -3224,7 +3225,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <pre><code># A tibble: 1 × 2
   reply_share top_1_percent_like_share
         &lt;dbl&gt;                    &lt;dbl&gt;
-1       0.185                    0.448</code></pre>
+1       0.186                    0.449</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -3361,7 +3362,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <pre><code># A tibble: 1 × 6
   total_comments comments_with_author_id unique_authors top_10_percent_author_…¹
            &lt;int&gt;                   &lt;int&gt;          &lt;int&gt;                    &lt;dbl&gt;
-1           4999                    4999           4092                    0.243
+1           5003                    5003           4095                    0.243
 # ℹ abbreviated name: ¹​top_10_percent_author_share
 # ℹ 2 more variables: exact_duplicate_texts &lt;int&gt;,
 #   normalized_duplicate_texts &lt;int&gt;</code></pre>
@@ -3413,7 +3414,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 3 NBC News      Before            900                      4             0.00444
 4 NBC News      After             900                    900             1      
 5 WFAA          Before            787                      1             0.00127
-6 WFAA          After             612                    612             1      </code></pre>
+6 WFAA          After             616                    616             1      </code></pre>
 </div>
 </div>
 <div class="cell">
@@ -3468,7 +3469,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb207"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb207-1"><a href="#cb207-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ndoc</span>(corp_yt)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 4998</code></pre>
+<pre><code>[1] 5002</code></pre>
 </div>
 <details class="code-fold">
 <summary>Show R code</summary>
@@ -3743,7 +3744,7 @@ function: yt_search  api_calls: 2  results_found: 100  timestamp: 2026-11-28 22:
 <span id="cb228-3"><a href="#cb228-3" aria-hidden="true" tabindex="-1"></a>dfm_yt</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Document-feature matrix of: 4,998 documents, 10,338 features (99.90% sparse) and
+<pre><code>Document-feature matrix of: 5,002 documents, 10,357 features (99.90% sparse) and
 6 docvars.
                             features
 docs                         filthy dirrrty somali pirate 🏴‍☠️ 🧕🏿 🤌🏻 👳🏾‍♂️
@@ -3761,7 +3762,7 @@ docs                         looking facts
   UgyeE7gOJpBs5nnEOw94AaABAg       0     1
   Ugw6zJy1oCn5fr0DHAh4AaABAg       0     0
   UgxR2rpRRVRXmet6Hml4AaABAg       0     0
-[ reached max_ndoc ... 4,992 more documents, reached max_nfeat ... 10,328 more
+[ reached max_ndoc ... 4,996 more documents, reached max_nfeat ... 10,347 more
 features ]</code></pre>
 </div>
 </div>
@@ -4168,9 +4169,9 @@ features ]</code></pre>
 1 Fox News      Before      900            654           1123  -0.264 
 2 Fox News      After       900            869           1257  -0.183 
 3 NBC News      Before      899            854            785   0.0421
-4 NBC News      After       900           1152            600   0.315 
+4 NBC News      After       900           1157            592   0.323 
 5 WFAA          Before      787            730            989  -0.151 
-6 WFAA          After       612            499            585  -0.0793
+6 WFAA          After       616            506            588  -0.0750
 # ℹ 3 more variables: positive_share &lt;dbl&gt;, negative_share &lt;dbl&gt;,
 #   neither_share &lt;dbl&gt;</code></pre>
 </div>
@@ -4467,9 +4468,9 @@ features ]</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>          Dictionary
 Manual     positive negative neither
-  positive        1        0       4
-  negative        4       16       4
-  neither         0        3       6</code></pre>
+  positive        1        0       3
+  negative        3       14       3
+  neither         0        3       3</code></pre>
 </div>
 </div>
 <p><strong>Step 6. Examine disagreement</strong></p>
@@ -4483,7 +4484,7 @@ Manual     positive negative neither
 <span id="cb269-5"><a href="#cb269-5" aria-hidden="true" tabindex="-1"></a>disagreements</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code># A tibble: 15 × 4
+<pre><code># A tibble: 12 × 4
    doc_id                    text_original manual_sentiment dictionary_sentiment
    &lt;chr&gt;                     &lt;chr&gt;         &lt;chr&gt;            &lt;chr&gt;               
  1 UgwG4R72LWVdsm7FAsV4AaAB… "Was she liv… neither          negative            
@@ -4496,11 +4497,8 @@ Manual     positive negative neither
  8 UgzvJjiKCTbDpJpcUsV4AaAB… "pretty sure… negative         neither             
  9 UgzbFF3pjSS1z1rCyk54AaAB… "Vote\uf8ffü… positive         neither             
 10 UgzQYkyfF1mY_qgh6_J4AaAB… "Notice how … negative         neither             
-11 UgwQYjB84wP3dlhml-x4AaAB… "F..k this i… negative         neither             
-12 UgyK6i_M9TxmvEWUWlF4AaAB… "God be with… positive         neither             
-13 UgwmhZXf0MSsDhZ3RlN4AaAB… "Ain‚Äôt no … positive         neither             
-14 UgxL-sThrZRqO6-NSN54AaAB… "She should … negative         positive            
-15 UgyWBkEQ1ZFViSmXVsR4AaAB… "Well that w… negative         positive            </code></pre>
+11 UgwmhZXf0MSsDhZ3RlN4AaAB… "Ain‚Äôt no … positive         neither             
+12 UgxL-sThrZRqO6-NSN54AaAB… "She should … negative         positive            </code></pre>
 </div>
 </div>
 </section>

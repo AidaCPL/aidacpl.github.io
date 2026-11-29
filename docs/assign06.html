@@ -173,6 +173,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <a class="dropdown-item" href="./assign06.html">
  <span class="dropdown-text">Assignment 6</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="./assign07.html">
+ <span class="dropdown-text">Assignment 7</span></a>
+  </li>  
     </ul>
   </li>
 </ul>
@@ -735,7 +739,7 @@ features ]</code></pre>
 <span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(cpd_results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 351</code></pre>
+<pre><code>[1] 403</code></pre>
 </div>
 </div>
 <p>GovInfo returned 351 raw search results.</p>
@@ -790,12 +794,12 @@ features ]</code></pre>
 <span id="cb19-42"><a href="#cb19-42" aria-hidden="true" tabindex="-1"></a><span class="fu">glimpse</span>(cpd_index)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Rows: 351
+<pre><code>Rows: 403
 Columns: 4
-$ package_id  &lt;chr&gt; "DCPD-202100229", "DCPD-202100238", "DCPD-202100258", "DCP…
-$ title       &lt;chr&gt; "Remarks at a Virtual Irish Community Event", "Remarks Dur…
-$ date_issued &lt;date&gt; 2021-03-17, 2021-03-19, 2021-03-25, 2021-03-26, 2021-03-3…
-$ text_link   &lt;chr&gt; "https://api.govinfo.gov/packages/DCPD-202100229/htm", "ht…</code></pre>
+$ package_id  &lt;chr&gt; "DCPD-202100132", "DCPD-202100146", "DCPD-202100229", "DCP…
+$ title       &lt;chr&gt; "Remarks Prior to Meeting With Senators on Infrastructure …
+$ date_issued &lt;date&gt; 2021-02-11, 2021-02-16, 2021-03-17, 2021-03-19, 2021-03-2…
+$ text_link   &lt;chr&gt; "https://api.govinfo.gov/packages/DCPD-202100132/htm", "ht…</code></pre>
 </div>
 </div>
 <p>This removes duplicate package IDs and documents without a usable text or HTML link.</p>
@@ -862,7 +866,7 @@ $ text_link   &lt;chr&gt; "https://api.govinfo.gov/packages/DCPD-202100229/htm",
 <span id="cb22-18"><a href="#cb22-18" aria-hidden="true" tabindex="-1"></a><span class="fu">nrow</span>(cpd_docs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 238</code></pre>
+<pre><code>[1] 266</code></pre>
 </div>
 </div>
 </section>
@@ -934,124 +938,124 @@ $ text_link   &lt;chr&gt; "https://api.govinfo.gov/packages/DCPD-202100229/htm",
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: left;">DCPD-202100132</td>
+<td style="text-align: left;">Last night I was on the phone for 2 straight hours with</td>
+<td style="text-align: left;">Xi Jinping</td>
+<td style="text-align: left;">. And you all know as well as I do , these</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">DCPD-202100132</td>
+<td style="text-align: left;">he referred to Sen . James M . Inhofe ; and President</td>
+<td style="text-align: left;">Xi Jinping</td>
+<td style="text-align: left;">of China . Secretary of Transportation Peter P.M . Buttigieg joined the</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">DCPD-202100146</td>
+<td style="text-align: left;">at home . So the central—to vastly overstate it—the central principle of</td>
+<td style="text-align: left;">Xi Jinping</td>
+<td style="text-align: left;">is that there must be a united , tightly controlled China .</td>
+</tr>
+<tr class="even">
 <td style="text-align: left;">DCPD-202100229</td>
 <td style="text-align: left;">Minister Enda Kenny of Ireland ; former President Barack Obama ; President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China ; and White House Press Secretary Jennifer R . Psaki</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100238</td>
 <td style="text-align: left;">It’s about who we are . Closing comment : I was with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">in China . I spent more time with him , I’m told</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100238</td>
 <td style="text-align: left;">to Mayor Michael E . Duggan of Detroit , MI ; President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China , in his former capacity as Vice President of China</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100258</td>
 <td style="text-align: left;">of what the relationship with China really is about . I’ve known</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">for a long time . Allegedly , by the time I left</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100258</td>
 <td style="text-align: left;">left office as Vice President , I had spent more time with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">than any world leader had , because President Obama and the Chinese</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100259</td>
 <td style="text-align: left;">Do you have a comment on the Georgia election law ? President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China / President Vladimir Vladimirovich Putin of Russia / Prime Minister</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100271</td>
 <td style="text-align: left;">just have to imagine again . I had a long discussion with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">, the leader of China , when he called to congratulate me</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100295</td>
 <td style="text-align: left;">Fauci ; Senate Minority Leader A . Mitchell McConnell ; and President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China .</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100453</td>
 <td style="text-align: left;">. ) , former adjutant general , Delaware National Guard ; President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China ; and President Vladimir Vladimirovich Putin of Russia . He</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100500</td>
 <td style="text-align: left;">dealing with China . And again , we’re not looking—as I’ve told</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">myself , I’m not looking for conflict . Where we can cooperate</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100500</td>
 <td style="text-align: left;">he referred to former President Donald J . Trump ; and President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China .</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100559</td>
 <td style="text-align: left;">particularly autocrats : How can I define America ? I was with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">in—on the Tibetan Plateau , and he asked me that when I</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100559</td>
 <td style="text-align: left;">and Immigration Services ( USCIS ) Acting Director Tracy Renaud ; President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China ; and Avery Lindsay , grandson of USCIS’s Outstanding Americans</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100602</td>
 <td style="text-align: left;">J . Portman ; Gov . Mike DeWine of Ohio ; President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China ; and President Vladimir Vladimirovich Putin of Russia . He</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100617</td>
 <td style="text-align: left;">. Take a look at China . I’ve spent more time with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">as a world leader than anyone else has . I spent 25</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td style="text-align: left;">DCPD-202100617</td>
 <td style="text-align: left;">he referred to President Vladimir Vladimirovich Putin of Russia ; and President</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">of China .</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td style="text-align: left;">DCPD-202100619</td>
 <td style="text-align: left;">look at China . I’ve spent an awful lot of time with</td>
 <td style="text-align: left;">Xi Jinping</td>
 <td style="text-align: left;">, President of China , more than , I’m told , than</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">DCPD-202100633</td>
-<td style="text-align: left;">saying—and the press on the line has heard me say this before—that</td>
-<td style="text-align: left;">Xi Jinping</td>
-<td style="text-align: left;">, and—who I’ve met hours and hours with—over 25 hours—24 hours alone</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">DCPD-202100633</td>
-<td style="text-align: left;">; former Secretary of Commerce Penny S . Pritzker ; and President</td>
-<td style="text-align: left;">Xi Jinping</td>
-<td style="text-align: left;">of China . A portion of these remarks could not be verified</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">DCPD-202100657</td>
-<td style="text-align: left;">looking at us ; they’re wondering . And you’ve got guys like</td>
-<td style="text-align: left;">Xi Jinping</td>
-<td style="text-align: left;">and Putin who think the answer is autocracy , because democracies can’t</td>
 </tr>
 </tbody>
 </table>
@@ -1078,7 +1082,7 @@ $ text_link   &lt;chr&gt; "https://api.govinfo.gov/packages/DCPD-202100229/htm",
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Biden Trump 
-  170    68 </code></pre>
+  172    94 </code></pre>
 </div>
 </div>
 <p>Check that both administrations are represented. If one group has no documents, you cannot perform the comparison.</p>
@@ -1117,17 +1121,17 @@ Biden Trump
 <span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>cpd_grouped</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Document-feature matrix of: 2 documents, 38,595 features (39.07% sparse) and 1
+<pre><code>Document-feature matrix of: 2 documents, 42,911 features (37.86% sparse) and 1
 docvar.
        features
-docs    administration joseph   r biden  jr remarks virtual irish community
-  Biden           1657    332 854  2119 512     672     115   127       403
-  Trump            237     21  56   251  45     144       1     4        25
+docs    administration joseph   r biden  jr remarks prior meeting senators
+  Biden           1667    334 857  2129 515     676   192     912       66
+  Trump            367     39 133   328 112     216    50     311       38
        features
-docs    event
-  Biden   104
-  Trump    11
-[ reached max_nfeat ... 38,585 more features ]</code></pre>
+docs    infrastructure
+  Biden            711
+  Trump             30
+[ reached max_nfeat ... 42,901 more features ]</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -1243,9 +1247,9 @@ docs    event
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: right;">238</td>
-<td style="text-align: left;">2021-03-17</td>
-<td style="text-align: left;">2026-09-29</td>
+<td style="text-align: right;">266</td>
+<td style="text-align: left;">2021-02-11</td>
+<td style="text-align: left;">2026-10-14</td>
 </tr>
 </tbody>
 </table>
@@ -3454,7 +3458,7 @@ docs    event
 <span id="cb58-1024"><a href="#cb58-1024" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb58-1025"><a href="#cb58-1025" aria-hidden="true" tabindex="-1"></a>Disclaimer: this is a relatively small corpus, and the speeches were delivered across different historical periods. Differences may reflect historical circumstances and individual presidents as well as party affiliation.</span>
 <span id="cb58-1026"><a href="#cb58-1026" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb58-1027"><a href="#cb58-1027" aria-hidden="true" tabindex="-1"></a><span class="fu">### Check which is the latest address in&nbsp;`data_corpus_inaugural`. </span></span>
+<span id="cb58-1027"><a href="#cb58-1027" aria-hidden="true" tabindex="-1"></a><span class="fu">### Check which is the latest address in&nbsp;`data_corpus_inaugural`.</span></span>
 <span id="cb58-1028"><a href="#cb58-1028" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb58-1029"><a href="#cb58-1029" aria-hidden="true" tabindex="-1"></a>If the 2025 address is missing, say how you would add it — and from which source.</span>
 <span id="cb58-1030"><a href="#cb58-1030" aria-hidden="true" tabindex="-1"></a></span>
