@@ -948,7 +948,7 @@ textplot_keyness(
 
 Disclaimer: this is a relatively small corpus, and the speeches were delivered across different historical periods. Differences may reflect historical circumstances and individual presidents as well as party affiliation.
 
-### Check which is the latest address in `data_corpus_inaugural`. 
+### Check which is the latest address in `data_corpus_inaugural`.
 
 If the 2025 address is missing, say how you would add it — and from which source.
 
