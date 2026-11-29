@@ -34,6 +34,8 @@ website:
             text: Assignment 5
           - href: assign06.qmd
             text: Assignment 6
+          - href: assign07.qmd
+            text: Assignment 7
         
 
     right:

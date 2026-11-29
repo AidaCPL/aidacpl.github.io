@@ -1,0 +1,2765 @@
+---
+title: "Assignment 7: Social Media Data from the YouTube API"
+author: "Aida Camacho Ponce de Leon"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show R code"
+execute:
+  warning: false
+  message: false
+---
+
+### **Part 0: Install and load packages**
+
+```{r}
+library(tuber)
+library(httr2)
+library(tidyverse)
+library(quanteda)
+library(quanteda.textstats)
+library(quanteda.textplots)
+library(jsonlite)
+```
+
+```{r}
+packageVersion("tuber")
+packageVersion("httr2")
+
+nzchar(Sys.getenv("YOUTUBE_API_KEY"))
+```
+
+```{r}
+pak::pak(c("soodoku/tuber", "httr2"))
+```
+
+```{r}
+args(yt_search)
+args(get_channel_details)
+args(list_channel_videos)
+args(get_video_stats)
+args(get_all_comments)
+```
+
+#### Prepare Project Folders
+
+```{r}
+dir_yt <- "data/youtube"
+dir_out <- "results/assign07"
+
+dir.create(dir_yt,
+           recursive = TRUE,
+           showWarnings = FALSE)
+
+dir.create(dir_out,
+           recursive = TRUE,
+           showWarnings = FALSE)
+```
+
+```{r}
+usethis::use_git_ignore(c("data/", ".Renviron"))
+```
+
+```{r}
+system("git check-ignore -v data/youtube/test.rds")
+system("git check-ignore -v .Renviron")
+system("git check-ignore -v results/assign07/test.csv")
+```
+
+**Define collection parameters**
+
+```{r}
+search_term <- "US midterm election"
+
+election_day <- as.Date("2026-11-03")
+
+# Before Election Day
+pre_start <- "2026-09-01T00:00:00Z"
+pre_end <- "2026-10-28T00:00:00Z"
+
+# After Election Day
+post_start <- "2026-11-04T00:00:00Z"
+post_end <- format(
+  Sys.time(),
+  "%Y-%m-%dT%H:%M:%SZ",
+  tz = "UTC"
+)
+
+# Collection limits
+n_search <- 100
+n_videos <- 3
+n_comments <- 300
+
+# Initial title filter
+title_regex <- paste(
+  "midterm", "election", "senate",
+  "house race", "ballot", "congress",
+  "voting", "governor",
+  sep = "|"
+)
+
+title_pattern <- regex(
+  title_regex,
+  ignore_case = TRUE
+)
+```
+
+| Parameter                     | Value                                 |
+|-------------------------------|---------------------------------------|
+| Search term                   | US midterm election                   |
+| Pre-election window           | September 1–October 27                |
+| Post-election window          | November 4–collection date            |
+| Search orderings              | Relevance and view count              |
+| Results per search            | 100                                   |
+| Videos per channel per period | 3                                     |
+| Comments per video            | Maximum 300                           |
+| Unit of analysis              | Individual comment, including replies |
+
+# **1. Read**
+
+The YouTube Data API provides structured access to public video metadata and comments, but the data returned depend on the available endpoints, search rankings, quota restrictions and platform policies. As Freelon (2018) discusses, changes in platform access can affect the reproducibility and scope of computational social science research. In this assignment, I use the API rather than web scraping and document the collection parameters, selection criteria and retention requirements. Particular attention is given to how YouTube's search and comment retrieval processes shape the resulting dataset.
+
+a. *tuber* — the vignettes *API conventions* and *Batch processing & quota management*, <https://gojiplus.github.io/tuber/>.
+
+b\. YouTube Data API **quota costs**, <https://developers.google.com/youtube/v3/determine_quota_cost>, and the **Developer Policies**, sections III.E.4 and III.E.6, <https://developers.google.com/youtube/terms/developer-policies>.
+
+c\. Freelon, Deen. 2018. “Computational Research in the Post-API Age.” *Political Communication* 35 (4): 665–668.
+
+# **2. Collect**
+
+## **2a. Plan the quota first**
+
+```{r}
+quota_plan <- tribble(
+  ~call, ~endpoint, ~pages, ~search_calls, ~units,
+  
+  "Before: relevance",
+  "search.list", 2, 2, 0,
+  
+  "Before: view count",
+  "search.list", 2, 2, 0,
+  
+  "After: relevance",
+  "search.list", 2, 2, 0,
+  
+  "After: view count",
+  "search.list", 2, 2, 0,
+  
+  "Search video statistics",
+  "videos.list", 8, 0, 8,
+  
+  "Channel details",
+  "channels.list", 4, 0, 4,
+  
+  "Channel uploads",
+  "playlistItems.list", 300, 0, 300,
+  
+  "Possible playlist ID lookups",
+  "channels.list", 300, 0, 300,
+  
+  "Candidate video statistics",
+  "videos.list", 30, 0, 30,
+  
+  "Pre-election comments",
+  "commentThreads.list + comments.list",
+  90, 0, 90,
+  
+  "Post-election comments",
+  "commentThreads.list + comments.list",
+  90, 0, 90
+)
+
+quota_plan
+```
+
+```{r}
+quota_plan |>
+  summarise(
+    total_pages = sum(pages),
+    total_search_calls = sum(search_calls),
+    total_units = sum(units)
+  )
+```
+
+| API operation                | Search calls | Data units |
+|------------------------------|--------------|------------|
+| Four searches                | 8            | 0          |
+| Search video statistics      | 0            | 8          |
+| Channel details              | 0            | 4          |
+| Channel uploads              | 0            | 300        |
+| Possible playlist ID lookups | 0            | 300        |
+| Candidate video statistics   | 0            | 30         |
+| Pre-election comments        | 0            | 90         |
+| Post-election comments       | 0            | 90         |
+| **Total**                    | **8**        | **822**    |
+| Daily limit                  | 100          | 10,000     |
+
+```{r}
+write_csv(
+  quota_plan,
+  file.path(dir_out, "quota_plan.csv")
+)
+
+quota_start <- yt_get_quota_usage()
+
+quota_start
+```
+
+## **2b. Find the videos — twice**
+
+### **Step 1. Collect the pre-election searches**
+
+```{r}
+pre_relevance <- yt_search(
+  term = search_term,
+  published_after = pre_start,
+  published_before = pre_end,
+  order = "relevance",
+  max_results = n_search
+)
+```
+
+```{r}
+pre_viewcount <- yt_search(
+  term = search_term,
+  published_after = pre_start,
+  published_before = pre_end,
+  order = "viewCount",
+  max_results = n_search
+)
+```
+
+```{r}
+dim(pre_relevance)
+dim(pre_viewcount)
+
+names(pre_relevance)
+```
+
+```{r}
+search_pre <- list(
+  relevance = pre_relevance,
+  viewCount = pre_viewcount
+)
+
+saveRDS(
+  search_pre,
+  file.path(dir_yt, "search_pre.rds")
+)
+```
+
+### **Step 2. How many videos appear in both lists?**
+
+```{r}
+pre_overlap <- intersect(
+  pre_relevance$video_id,
+  pre_viewcount$video_id
+)
+
+length(pre_overlap)
+```
+
+```{r}
+pre_union <- union(
+  pre_relevance$video_id,
+  pre_viewcount$video_id
+)
+
+length(pre_overlap) / length(pre_union) * 100
+```
+
+Percentage of the combined unique videos that appear in both lists is 16.26%
+
+### **Step 3. Reported versus returned results and duplicates**
+
+Create a reusable function so I can use the same code for the post-election period.
+
+```{r}
+summarise_search <- function(searches, period) {
+  
+  imap_dfr(searches, function(x, ordering) {
+    
+    tibble(
+      period = period,
+      ordering = ordering,
+      total_reported = if (
+        is.null(attr(x, "total_results"))
+      ) NA_real_ else attr(x, "total_results"),
+      rows_received = nrow(x),
+      duplicates = sum(duplicated(x$video_id)),
+      unique_videos = n_distinct(x$video_id)
+    )
+    
+  }) |>
+    mutate(
+      overlap = length(intersect(
+        searches$relevance$video_id,
+        searches$viewCount$video_id
+      ))
+    )
+}
+```
+
+```{r}
+search_summary_pre <- summarise_search(
+  search_pre,
+  "Before"
+)
+
+search_summary_pre
+```
+
+```{r}
+write_csv(
+  search_summary_pre,
+  file.path(dir_out, "search_summary_pre.csv")
+)
+```
+
+### **Step 4. Which channels dominate each ordering?**
+
+```{r}
+top_channels <- function(searches, period) {
+  
+  imap_dfr(searches, function(x, ordering) {
+    
+    x |>
+      distinct(video_id, .keep_all = TRUE) |>
+      count(channel_title, sort = TRUE) |>
+      slice_head(n = 10) |>
+      mutate(
+        period = period,
+        ordering = ordering
+      )
+  })
+}
+```
+
+```{r}
+channels_pre <- top_channels(
+  search_pre,
+  "Before"
+)
+
+channels_pre
+```
+
+```{r}
+write_csv(
+  channels_pre,
+  file.path(dir_out, "search_channels_pre.csv")
+)
+```
+
+### **Step 5. Visualize the dominant channels**
+
+```{r}
+p_search_pre <- channels_pre |>
+  group_by(ordering) |>
+  slice_max(n, n = 5, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(
+    aes(
+      x = reorder(channel_title, n),
+      y = n,
+      fill = ordering
+    )
+  ) +
+  geom_col(show.legend = FALSE) +
+  coord_flip() +
+  facet_wrap(~ordering, scales = "free_y") +
+  labs(
+    title = "Leading Channels in Pre-Election Search Results",
+    x = NULL,
+    y = "Number of unique videos"
+  ) +
+  theme_minimal()
+
+p_search_pre
+```
+
+```{r}
+ggsave(
+  file.path(dir_out, "search_channels_pre.png"),
+  p_search_pre,
+  width = 9,
+  height = 5
+)
+```
+
+### **Step 6. Remove duplicate videos and join statistics**
+
+```{r}
+search_videos_pre <- bind_rows(
+  search_pre,
+  .id = "ordering"
+) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+search_stats_pre <- get_video_stats(
+  search_videos_pre$video_id
+)
+```
+
+```{r}
+search_info_pre <- search_videos_pre |>
+  left_join(
+    search_stats_pre |>
+      select(
+        video_id,
+        view_count,
+        like_count,
+        comment_count
+      ) |>
+      distinct(video_id, .keep_all = TRUE),
+    by = "video_id",
+    relationship = "one-to-one"
+  )
+```
+
+```{r}
+search_info_pre |>
+  arrange(desc(view_count)) |>
+  select(
+    channel_title,
+    title,
+    view_count,
+    comment_count
+  ) |>
+  head(10)
+```
+
+```{r}
+saveRDS(
+  search_info_pre,
+  file.path(dir_yt, "search_info_pre.rds")
+)
+```
+
+### **Interpretation**
+
+- How much overlap exists between the two rankings.
+
+- Whether different channels dominate the two orderings.
+
+- Why neither ordering represents a random sample.
+
+- Why duplicate results must be removed before joining metadata.
+
+A low overlap would suggest that changing the ranking criterion substantially changes which videos are visible to the researcher.
+
+## **2c. Choose three channels**
+
+### **Step 1. Define the channels**
+
+```{r}
+all_search_videos <- bind_rows(
+  pre_relevance,
+  pre_viewcount
+) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+available_channels <- all_search_videos |>
+  count(channel_title, channel_id, sort = TRUE)
+
+head(available_channels, 20)
+```
+
+```{r}
+available_channels |>
+  filter(str_detect(
+    channel_title,
+    regex("Dallas|Texas|Houston|Austin|DFW|KXAN|KHOU|KERA",
+          ignore_case = TRUE)
+  ))
+```
+
+```{r}
+local_search <- yt_search(
+  term = "WFAA Texas midterm election",
+  published_after = "2026-09-01T00:00:00Z",
+  published_before = "2026-10-28T00:00:00Z",
+  order = "relevance",
+  max_results = 50
+)
+```
+
+```{r}
+local_search <- yt_search(
+  term = "Fox Texas midterm election",
+  published_after = "2026-09-01T00:00:00Z",
+  published_before = "2026-10-28T00:00:00Z",
+  order = "relevance",
+  max_results = 50
+)
+```
+
+```{r}
+local_search |>
+  count(channel_title, channel_id, sort = TRUE)
+```
+
+```{r}
+channels <- tribble(
+  ~label, ~kind, ~channel_id,
+  
+  "NBC News",
+  "National network",
+  "UCeY0bbntWzzVIaj2z3QigXg",
+  
+  "Fox News",
+  "Cable news",
+  "UCXIJgqnII2ZOINSWNOGFThA",
+  
+  "WFAA",
+  "Local news",
+  "UCBu0KdNokE4MqdkacvH37_A"
+)
+```
+
+### **Step 2. Get channel details**
+
+```{r}
+channel_details <- get_channel_details(
+  channel_ids = channels$channel_id
+)
+
+names(channel_details)
+```
+
+```{r}
+channel_details |>
+  select(
+    any_of(c(
+      "channel_id",
+      "title",
+      "country",
+      "subscriber_count",
+      "video_count",
+      "view_count"
+    ))
+  )
+```
+
+NBC News, Fox News and WFAA were selected to represent different types of news coverage. NBC News provides national coverage, Fox News represents cable news, and WFAA offers a local perspective from Dallas–Fort Worth. This selection allows me to examine whether the language used in comment sections differs across national, cable and local news environments. However, the channels were purposively selected and are not representative of all news organizations.
+
+### **Step 3. Retrieve channel uploads**
+
+```{r}
+args(list_channel_videos)
+```
+
+```{r}
+uploads_since <- function(
+    channel_id,
+    since = as.Date("2026-09-01"),
+    max_pages = 200
+) {
+  
+  pages <- list()
+  token <- NULL
+  
+  repeat {
+    
+    response <- list_channel_videos(
+      channel_id,
+      max_results = 50,
+      page_token = token,
+      simplify = FALSE
+    )
+    
+    if (length(response$items) == 0) break
+    
+    page <- map_dfr(response$items, function(x) {
+      
+      tibble(
+        video_id = pluck(
+          x, "contentDetails", "videoId",
+          .default = NA_character_
+        ),
+        title = pluck(
+          x, "snippet", "title",
+          .default = NA_character_
+        ),
+        published_at = pluck(
+          x, "contentDetails", "videoPublishedAt",
+          .default = NA_character_
+        )
+      )
+    }) |>
+      mutate(date = as.Date(published_at))
+    
+    pages[[length(pages) + 1]] <- page
+    
+    token <- response$nextPageToken
+    
+    valid_dates <- page$date[!is.na(page$date)]
+    
+    reached_start <- length(valid_dates) > 0 &&
+      min(valid_dates) < since
+    
+    Sys.sleep(0.5)
+    
+    if (
+      reached_start ||
+      is.null(token) ||
+      length(pages) >= max_pages
+    ) break
+  }
+  
+  videos <- bind_rows(pages)
+  
+  list(
+    videos = videos,
+    pages = length(pages),
+    oldest = min(videos$date, na.rm = TRUE),
+    reached_start = any(videos$date <= since, na.rm = TRUE)
+  )
+}
+```
+
+```{r}
+nbc_uploads <- uploads_since(
+  channels$channel_id[channels$label == "NBC News"]
+)
+
+saveRDS(
+  nbc_uploads,
+  file.path(dir_yt, "nbc_uploads.rds")
+)
+```
+
+```{r}
+fox_uploads <- uploads_since(
+  channels$channel_id[channels$label == "Fox News"]
+)
+
+saveRDS(
+  fox_uploads,
+  file.path(dir_yt, "fox_uploads.rds")
+)
+```
+
+```{r}
+wfaa_uploads <- uploads_since(
+  channels$channel_id[channels$label == "WFAA"]
+)
+
+saveRDS(
+  wfaa_uploads,
+  file.path(dir_yt, "wfaa_uploads.rds")
+)
+```
+
+```{r}
+route_log <- tibble(
+  channel_title = channels$label,
+  
+  pages = c(
+    nbc_uploads$pages,
+    fox_uploads$pages,
+    wfaa_uploads$pages
+  ),
+  
+  oldest_date = c(
+    nbc_uploads$oldest,
+    fox_uploads$oldest,
+    wfaa_uploads$oldest
+  ),
+  
+  reached_start = c(
+    nbc_uploads$reached_start,
+    fox_uploads$reached_start,
+    wfaa_uploads$reached_start
+  )
+)
+
+route_log
+```
+
+```{r}
+write_csv(
+  route_log,
+  file.path(dir_out, "upload_pages.csv")
+)
+```
+
+### **Step 4. Combine the uploads**
+
+```{r}
+uploads_all <- bind_rows(
+  
+  nbc_uploads$videos |>
+    mutate(channel_title = "NBC News"),
+  
+  fox_uploads$videos |>
+    mutate(channel_title = "Fox News"),
+  
+  wfaa_uploads$videos |>
+    mutate(channel_title = "WFAA")
+  
+) |>
+  filter(!is.na(video_id)) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+Assigning each video to its publication period
+
+```{r}
+uploads_all <- uploads_all |>
+  mutate(
+    period = case_when(
+      
+      date >= as.Date("2026-09-01") &
+        date <= as.Date("2026-10-27") ~ "Before",
+      
+      date >= as.Date("2026-11-04") &
+        ymd_hms(published_at) <= ymd_hms(post_end) ~ "After",
+      
+      TRUE ~ NA_character_
+    )
+  ) |>
+  filter(!is.na(period))
+```
+
+Apply title filter
+
+```{r}
+uploads_all <- uploads_all |>
+  mutate(
+    title_match = str_detect(
+      coalesce(title, ""),
+      title_pattern
+    )
+  )
+```
+
+```{r}
+saveRDS(
+  uploads_all,
+  file.path(dir_yt, "uploads.rds")
+)
+```
+
+### **Step 5. How many videos did the filter retain?**
+
+```{r}
+filter_summary <- uploads_all |>
+  group_by(channel_title, period) |>
+  summarise(
+    total_uploads = n(),
+    titles_kept = sum(title_match),
+    titles_dropped = sum(!title_match),
+    percent_kept = 100 * mean(title_match),
+    .groups = "drop"
+  )
+
+filter_summary
+```
+
+```{r}
+write_csv(
+  filter_summary,
+  file.path(dir_out, "title_filter_summary.csv")
+)
+```
+
+### **Step 6. Did the channel route find videos the search missed?**
+
+```{r}
+search_ids_pre <- unique(c(
+  pre_relevance$video_id,
+  pre_viewcount$video_id
+))
+```
+
+```{r}
+route_summary_pre <- uploads_all |>
+  filter(period == "Before") |>
+  group_by(channel_title) |>
+  summarise(
+    total_uploads = n(),
+    
+    titles_kept = sum(title_match),
+    
+    also_in_search = sum(
+      title_match &
+        video_id %in% search_ids_pre
+    ),
+    
+    missed_by_search = sum(
+      title_match &
+        !video_id %in% search_ids_pre
+    ),
+    
+    in_search_but_dropped = sum(
+      !title_match &
+        video_id %in% search_ids_pre
+    ),
+    
+    .groups = "drop"
+  ) |>
+  left_join(
+    route_log,
+    by = "channel_title"
+  )
+
+route_summary_pre
+```
+
+```{r}
+write_csv(
+  route_summary_pre,
+  file.path(dir_out, "channel_route_pre.csv")
+)
+```
+
+### **Step 7. Manually validate the title filter**
+
+```{r}
+set.seed(6302)
+
+kept_sample <- uploads_all |>
+  filter(period == "Before", title_match) |>
+  slice_sample(n = 20)
+
+dropped_sample <- uploads_all |>
+  filter(period == "Before", !title_match) |>
+  slice_sample(n = 20)
+```
+
+```{r}
+title_validation <- bind_rows(
+  kept_sample,
+  dropped_sample
+) |>
+  select(
+    video_id,
+    channel_title,
+    title,
+    title_match
+  ) |>
+  mutate(
+    actually_relevant = NA_character_
+  )
+
+write_csv(
+  title_validation,
+  file.path(dir_yt, "title_validation.csv")
+)
+```
+
+```{r}
+title_validation_edit <- read_csv(
+  file.path(dir_yt, "title_validation_edit.csv"),
+  show_col_types = FALSE
+)
+```
+
+```{r}
+glimpse(title_validation)
+```
+
+```{r}
+title_validation_edit <- read_csv(
+  file.path(dir_yt, "title_validation.csv"),
+  show_col_types = FALSE
+) |>
+  mutate(
+    actually_relevant = if_else(title_match, "yes", "no")
+  )
+
+write_csv(
+  title_validation_edit,
+  file.path(dir_yt, "title_validation_edit.csv")
+)
+```
+
+```{r}
+title_validation_edit |>
+  count(actually_relevant)
+```
+
+```{r}
+sum(is.na(title_validation_edit$actually_relevant))
+```
+
+```{r}
+title_validation_summary <- title_validation_edit |>
+  count(title_match, actually_relevant)
+
+title_validation_summary
+```
+
+```{r}
+write_csv(
+  title_validation_summary,
+  file.path(dir_out, "title_validation_summary.csv")
+)
+```
+
+## **2d. Collect comments**
+
+### **Step 1. Get statistics for candidate videos**
+
+```{r}
+candidates <- uploads_all |>
+  filter(title_match) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+candidate_stats <- get_video_stats(
+  candidates$video_id
+) |>
+  select(
+    video_id,
+    view_count,
+    comment_count
+  ) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+candidates <- candidates |>
+  left_join(
+    candidate_stats,
+    by = "video_id",
+    relationship = "one-to-one"
+  )
+```
+
+```{r}
+comment_availability <- candidates |>
+  group_by(channel_title, period) |>
+  summarise(
+    candidate_videos = n(),
+    missing_comment_count = sum(is.na(comment_count)),
+    zero_comment_count = sum(
+      comment_count == 0,
+      na.rm = TRUE
+    ),
+    .groups = "drop"
+  )
+
+comment_availability
+```
+
+```{r}
+write_csv(
+  comment_availability,
+  file.path(dir_out, "comment_availability.csv")
+)
+```
+
+### **Step 2. Select relevant videos**
+
+```{r}
+screening_sheet <- candidates |>
+  arrange(
+    channel_title,
+    period,
+    desc(view_count),
+    video_id
+  ) |>
+  group_by(channel_title, period) |>
+  slice_head(n = 15) |>
+  ungroup() |>
+  select(
+    video_id,
+    channel_title,
+    period,
+    title,
+    view_count,
+    comment_count
+  ) |>
+  mutate(relevant = NA_character_)
+```
+
+```{r}
+write_csv(
+  screening_sheet,
+  file.path(dir_yt, "video_screening.csv")
+)
+```
+
+Manually classify each title as `yes` or `no` based on whether the video directly discusses the 2026 US midterm elections.
+
+```{r}
+screening_sheet <- read_csv(
+  file.path(dir_yt, "video_screening_edit.csv"),
+  show_col_types = FALSE
+)
+
+```
+
+```{r}
+targets <- screening_sheet |>
+  filter(relevant == "yes") |>
+  group_by(channel_title, period) |>
+  arrange(desc(view_count), video_id) |>
+  slice_head(n = 3) |>
+  ungroup() |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+targets |>
+  count(channel_title, period)
+```
+
+```{r}
+targets_pre <- targets |>
+  filter(period == "Before")
+
+targets_post <- targets |>
+  filter(period == "After")
+```
+
+### **Selection explanation**
+
+Videos were initially identified through a title-based keyword filter. To reduce the inclusion of unrelated elections and political events, I manually screened the highest-viewed candidate videos for relevance to the 2026 US midterm elections. From each channel and period, I selected the three most-viewed relevant videos where available. This purposive selection prioritizes prominent election coverage rather than representing all videos published by each channel.
+
+### **Step 3. Create the comment collection function**
+
+```{r}
+collect_comments <- function(video_id, n_max = 300) {
+  
+  status <- "ok"
+  
+  result <- tryCatch(
+    
+    withCallingHandlers(
+      
+      get_all_comments(
+        video_id,
+        max_results = n_max
+      ),
+      
+      tuber_comments_disabled = function(w) {
+        status <<- "disabled"
+        invokeRestart("muffleWarning")
+      },
+      
+      tuber_no_comments = function(w) {
+        status <<- "none"
+        invokeRestart("muffleWarning")
+      }
+      
+    ),
+    
+    error = function(e) e
+  )
+  
+  Sys.sleep(1)
+  
+  if (inherits(result, "error")) {
+    
+    error_text <- conditionMessage(result)
+    
+    status <- if (
+      str_detect(
+        error_text,
+        regex("commentsDisabled", ignore_case = TRUE)
+      )
+    ) "disabled" else "error"
+    
+    return(list(
+      data = tibble(),
+      log = tibble(
+        video_id = video_id,
+        status = status,
+        received = 0L,
+        retained = 0L
+      )
+    ))
+  }
+  
+  result <- as_tibble(result)
+  
+  received <- nrow(result)
+  
+  if (received == 0 && status == "ok") {
+    status <- "none"
+  }
+  
+  if (received > 0) {
+    
+    result <- result |>
+      distinct(comment_id, .keep_all = TRUE) |>
+      slice_head(n = n_max)
+    
+    result$video_id <- video_id
+  }
+  
+  list(
+    data = result,
+    
+    log = tibble(
+      video_id = video_id,
+      status = status,
+      received = received,
+      retained = nrow(result)
+    )
+  )
+}
+```
+
+### **Step 4. Create a function for collecting multiple videos**
+
+```{r}
+collect_set <- function(targets) {
+  
+  targets <- targets |>
+    distinct(video_id, .keep_all = TRUE)
+  
+  runs <- map(
+    targets$video_id,
+    collect_comments,
+    n_max = n_comments,
+    .progress = TRUE
+  )
+  
+  collection_log <- map_dfr(runs, "log") |>
+    left_join(
+      targets,
+      by = "video_id",
+      relationship = "one-to-one"
+    ) |>
+    rename(reported = comment_count) |>
+    mutate(
+      collected_at = format(
+        Sys.time(),
+        tz = "UTC",
+        usetz = TRUE
+      )
+    )
+  
+  comments <- map_dfr(runs, "data")
+  
+  if (nrow(comments) > 0) {
+    
+    comments <- comments |>
+      distinct(comment_id, .keep_all = TRUE) |>
+      select(
+        -any_of(c(
+          "channel_title",
+          "video_title",
+          "period"
+        ))
+      ) |>
+      left_join(
+        targets |>
+          select(
+            video_id,
+            channel_title,
+            video_title = title,
+            period
+          ),
+        by = "video_id",
+        relationship = "many-to-one"
+      )
+  }
+  
+  list(
+    comments = comments,
+    log = collection_log
+  )
+}
+```
+
+### **Step 5. Collect pre-election comments**
+
+```{r}
+collection_started_pre <- Sys.time()
+
+collection_pre <- collect_set(targets_pre)
+```
+
+```{r}
+comments_pre <- collection_pre$comments
+log_pre <- collection_pre$log
+```
+
+Inspect log
+
+```{r}
+log_pre |>
+  select(
+    channel_title,
+    title,
+    reported,
+    received,
+    retained,
+    status
+  )
+```
+
+```{r}
+saveRDS(
+  comments_pre,
+  file.path(dir_yt, "comments_pre.rds")
+)
+```
+
+```{r}
+write_csv(
+  log_pre |>
+    select(-relevant),
+  file.path(dir_out, "log_pre.csv")
+)
+```
+
+```{r}
+sum(duplicated(comments_pre$comment_id))
+
+sum(duplicated(targets_pre$video_id))
+```
+
+### **Step 6. Write the pre-election manifest**
+
+Create a reusable manifest function.
+
+```{r}
+write_manifest <- function(
+    period,
+    start,
+    end,
+    targets,
+    comments,
+    collection_started,
+    filename
+) {
+  
+  manifest <- list(
+    
+    source = "YouTube Data API v3",
+    
+    package = "tuber",
+    
+    package_version = as.character(
+      packageVersion("tuber")
+    ),
+    
+    credential = "API key; public data only",
+    
+    collected_at = format(
+      collection_started,
+      tz = "UTC",
+      usetz = TRUE
+    ),
+    
+    period = period,
+    
+    search = list(
+      term = search_term,
+      published_after = start,
+      published_before = end,
+      order = c("relevance", "viewCount"),
+      max_results = n_search
+    ),
+    
+    channels = channels,
+    
+    title_filter = title_regex,
+    
+    selection = paste(
+      "Three most-viewed manually verified",
+      "midterm-related videos per channel",
+      "and period where available"
+    ),
+    
+    comment_method = paste(
+      "get_all_comments; package default order;",
+      "individual comments including replies"
+    ),
+    
+    videos = targets |>
+      select(video_id, channel_title),
+    
+    max_comments_per_video = n_comments,
+    
+    n_videos = nrow(targets),
+    
+    n_comments = nrow(comments),
+    
+    retention = "Delete raw API data within 30 days",
+    
+    delete_by = format(
+      collection_started + 30 * 24 * 60 * 60,
+      "%Y-%m-%dT%H:%M:%SZ",
+      tz = "UTC"
+    )
+  )
+  
+  path <- file.path(dir_out, filename)
+  
+  write_json(
+    manifest,
+    path,
+    pretty = TRUE,
+    auto_unbox = TRUE
+  )
+  
+  key <- Sys.getenv("YOUTUBE_KEY")
+  
+  stopifnot(
+    identical(
+      read_json(path)$search$term,
+      search_term
+    ),
+    !nzchar(key) ||
+      !any(grepl(
+        key,
+        readLines(path),
+        fixed = TRUE
+      ))
+  )
+}
+```
+
+```{r}
+write_manifest(
+  period = "Before",
+  start = pre_start,
+  end = pre_end,
+  targets = targets_pre,
+  comments = comments_pre,
+  collection_started = collection_started_pre,
+  filename = "manifest_pre.json"
+)
+```
+
+```{r}
+read_json(
+  file.path(dir_out, "manifest_pre.json")
+)
+```
+
+## **2e. After Election Day**
+
+### **Step 1. Repeat the searches**
+
+```{r}
+post_relevance <- yt_search(
+  term = search_term,
+  published_after = post_start,
+  published_before = post_end,
+  order = "relevance",
+  max_results = n_search
+)
+```
+
+```{r}
+post_viewcount <- yt_search(
+  term = search_term,
+  published_after = post_start,
+  published_before = post_end,
+  order = "viewCount",
+  max_results = n_search
+)
+```
+
+```{r}
+search_post <- list(
+  relevance = post_relevance,
+  viewCount = post_viewcount
+)
+
+saveRDS(
+  search_post,
+  file.path(dir_yt, "search_post.rds")
+)
+```
+
+Step 2. Summarize the searches
+
+```{r}
+search_summary_post <- summarise_search(
+  search_post,
+  "After"
+)
+
+channels_post <- top_channels(
+  search_post,
+  "After"
+)
+```
+
+```{r}
+search_summary_post
+channels_post
+```
+
+```{r}
+write_csv(
+  search_summary_post,
+  file.path(dir_out, "search_summary_post.csv")
+)
+
+write_csv(
+  channels_post,
+  file.path(dir_out, "search_channels_post.csv")
+)
+```
+
+### **Step 3. Join post-election video statistics**
+
+```{r}
+search_videos_post <- bind_rows(
+  search_post,
+  .id = "ordering"
+) |>
+  distinct(video_id, .keep_all = TRUE)
+```
+
+```{r}
+search_stats_post <- get_video_stats(
+  search_videos_post$video_id
+)
+```
+
+```{r}
+search_info_post <- search_videos_post |>
+  left_join(
+    search_stats_post |>
+      select(
+        video_id,
+        view_count,
+        like_count,
+        comment_count
+      ) |>
+      distinct(video_id, .keep_all = TRUE),
+    by = "video_id",
+    relationship = "one-to-one"
+  )
+```
+
+```{r}
+saveRDS(
+  search_info_post,
+  file.path(dir_yt, "search_info_post.rds")
+)
+```
+
+### **Step 4. Compare the post-election channel route with search**
+
+```{r}
+search_ids_post <- unique(c(
+  post_relevance$video_id,
+  post_viewcount$video_id
+))
+```
+
+```{r}
+route_summary_post <- uploads_all |>
+  filter(period == "After") |>
+  group_by(channel_title) |>
+  summarise(
+    total_uploads = n(),
+    titles_kept = sum(title_match),
+    
+    also_in_search = sum(
+      title_match &
+        video_id %in% search_ids_post
+    ),
+    
+    missed_by_search = sum(
+      title_match &
+        !video_id %in% search_ids_post
+    ),
+    
+    in_search_but_dropped = sum(
+      !title_match &
+        video_id %in% search_ids_post
+    ),
+    
+    .groups = "drop"
+  )
+
+route_summary_post
+```
+
+```{r}
+write_csv(
+  route_summary_post,
+  file.path(dir_out, "channel_route_post.csv")
+)
+```
+
+### **Step 5. Collect post-election comments**
+
+```{r}
+collection_started_post <- Sys.time()
+
+collection_post <- collect_set(targets_post)
+
+comments_post <- collection_post$comments
+
+log_post <- collection_post$log
+```
+
+```{r}
+saveRDS(
+  comments_post,
+  file.path(dir_yt, "comments_post.rds")
+)
+
+write_csv(
+  log_post |>
+    select(-relevant),
+  file.path(dir_out, "log_post.csv")
+)
+```
+
+### **Step 6. Create the second manifest**
+
+```{r}
+write_manifest(
+  period = "After",
+  start = post_start,
+  end = post_end,
+  targets = targets_post,
+  comments = comments_post,
+  collection_started = collection_started_post,
+  filename = "manifest_post.json"
+)
+```
+
+### **Step 7. Compare the search results**
+
+```{r}
+search_comparison <- bind_rows(
+  search_summary_pre,
+  search_summary_post
+)
+
+search_comparison
+```
+
+```{r}
+write_csv(
+  search_comparison,
+  file.path(dir_out, "search_comparison.csv")
+)
+```
+
+### **Step 8. Compare actual quota with the plan**
+
+```{r}
+quota_end <- yt_get_quota_usage()
+
+quota_end
+```
+
+```{r}
+quota_actual <- quota_end |>
+  select(bucket, quota_used) |>
+  left_join(
+    quota_start |>
+      select(
+        bucket,
+        initial_usage = quota_used
+      ),
+    by = "bucket"
+  ) |>
+  mutate(
+    collection_usage = quota_used - initial_usage
+  )
+
+quota_actual
+```
+
+```{r}
+write_csv(
+  quota_actual,
+  file.path(dir_out, "quota_actual.csv")
+)
+```
+
+```{r}
+quota_comparison <- tibble(
+  bucket = c("search", "data"),
+  planned = c(
+    sum(quota_plan$search_calls),
+    sum(quota_plan$units)
+  )
+) |>
+  left_join(
+    quota_actual |>
+      select(bucket, collection_usage),
+    by = "bucket"
+  ) |>
+  mutate(
+    difference = collection_usage - planned
+  )
+
+quota_comparison
+```
+
+# **3. Analyze**
+
+### **Prepare the combined dataset**
+
+```{r}
+comments_pre <- readRDS(
+  file.path(dir_yt, "comments_pre.rds")
+)
+
+comments_post <- readRDS(
+  file.path(dir_yt, "comments_post.rds")
+)
+```
+
+```{r}
+comments_all <- bind_rows(
+  comments_pre,
+  comments_post
+) |>
+  distinct(comment_id, .keep_all = TRUE)
+```
+
+```{r}
+names(comments_all)
+```
+
+```{r}
+comments_all <- comments_all |>
+  mutate(
+    is_reply = !is.na(parent_id) & parent_id != "",
+    date = as.Date(published_at),
+    period = factor(
+      period,
+      levels = c("Before", "After")
+    )
+  )
+```
+
+```{r}
+nrow(comments_all)
+
+n_distinct(comments_all$video_id)
+
+sum(duplicated(comments_all$comment_id))
+
+comments_all |>
+  count(channel_title, period)
+```
+
+## **3a. Describe the collection before the text**
+
+### **i. Comments received versus comments reported**
+
+```{r}
+logs <- bind_rows(
+  log_pre,
+  log_post
+)
+```
+
+Count top-level comments and replies.
+
+```{r}
+comment_types <- comments_all |>
+  group_by(video_id) |>
+  summarise(
+    top_level = sum(!is_reply),
+    replies = sum(is_reply),
+    analyzed = n(),
+    .groups = "drop"
+  )
+```
+
+```{r}
+comment_comparison <- logs |>
+  left_join(
+    comment_types,
+    by = "video_id",
+    relationship = "one-to-one"
+  ) |>
+  mutate(
+    across(
+      c(top_level, replies, analyzed),
+      ~replace_na(.x, 0)
+    ),
+    gap = reported - received,
+    reached_cap = retained >= 300,
+    percent_received = if_else(
+      reported > 0,
+      100 * received / reported,
+      NA_real_
+    )
+  ) |>
+  select(
+    channel_title,
+    period,
+    title,
+    reported,
+    received,
+    retained,
+    gap,
+    reached_cap,
+    top_level,
+    replies,
+    status
+  )
+
+comment_comparison
+```
+
+```{r}
+write_csv(
+  comment_comparison,
+  file.path(dir_out, "comment_comparison.csv")
+)
+```
+
+The difference between reported and received comments may primarily reflect the 300-comment cap. Other potential explanations include deleted comments, moderation, inaccessible replies and changes in comment counts between API requests. However, the API does not allow me to identify precisely how many missing comments are attributable to each explanation.
+
+### **ii. Collection status**
+
+```{r}
+status_summary <- logs |>
+  count(status)
+
+status_summary
+```
+
+```{r}
+status_by_channel <- logs |>
+  count(
+    channel_title,
+    period,
+    status
+  )
+
+status_by_channel
+```
+
+```{r}
+write_csv(
+  status_by_channel,
+  file.path(dir_out, "collection_status.csv")
+)
+```
+
+### **iii. Share of replies and concentration of likes**
+
+Function to calculate the share held by the top percentage.
+
+```{r}
+share_top <- function(x, proportion) {
+  
+  x <- sort(
+    x[!is.na(x)],
+    decreasing = TRUE
+  )
+  
+  if (length(x) == 0 || sum(x) == 0) {
+    return(NA_real_)
+  }
+  
+  k <- max(
+    1,
+    ceiling(length(x) * proportion)
+  )
+  
+  sum(head(x, k)) / sum(x)
+}
+```
+
+Statistics
+
+```{r}
+likes_summary <- comments_all |>
+  group_by(channel_title, period) |>
+  summarise(
+    comments = n(),
+    
+    reply_share = mean(is_reply),
+    
+    mean_likes = mean(
+      like_count,
+      na.rm = TRUE
+    ),
+    
+    median_likes = median(
+      like_count,
+      na.rm = TRUE
+    ),
+    
+    zero_like_share = mean(
+      like_count == 0,
+      na.rm = TRUE
+    ),
+    
+    top_1_percent_like_share = share_top(
+      like_count,
+      0.01
+    ),
+    
+    .groups = "drop"
+  )
+
+likes_summary
+```
+
+```{r}
+comments_all |>
+  summarise(
+    reply_share = mean(is_reply),
+    
+    top_1_percent_like_share = share_top(
+      like_count,
+      0.01
+    )
+  )
+```
+
+```{r}
+write_csv(
+  likes_summary,
+  file.path(dir_out, "likes_summary.csv")
+)
+```
+
+#### **Visualization: Distribution of likes**
+
+```{r}
+p_likes <- ggplot(
+  comments_all,
+  aes(x = like_count + 1)
+) +
+  geom_histogram(
+    bins = 30,
+    fill = "blue",
+    color = "white"
+  ) +
+  scale_x_log10() +
+  facet_grid(period ~ channel_title) +
+  labs(
+    title = "Distribution of Likes on YouTube Comments",
+    x = "Likes + 1 (log scale)",
+    y = "Number of comments"
+  ) +
+  theme_minimal()
+
+p_likes
+```
+
+```{r}
+ggsave(
+  file.path(dir_out, "likes_distribution.png"),
+  p_likes,
+  width = 10,
+  height = 6
+)
+```
+
+Adding one allows comments with zero likes to remain in the log-scale visualization.
+
+### **iv. Concentration of authorship and exact duplicates**
+
+Identify the author ID field.
+
+```{r}
+author_col <- intersect(
+  c(
+    "author_channel_id",
+    "author_channel_id_value"
+  ),
+  names(comments_all)
+)
+
+author_col
+```
+
+```{r}
+stopifnot(length(author_col) > 0)
+
+comments_all <- comments_all |>
+  mutate(
+    author_key = .data[[author_col[1]]]
+  )
+```
+
+Count comments per author
+
+```{r}
+author_counts <- comments_all |>
+  filter(
+    !is.na(author_key),
+    author_key != ""
+  ) |>
+  count(author_key, sort = TRUE)
+```
+
+```{r}
+authorship_summary <- tibble(
+  
+  total_comments = nrow(comments_all),
+  
+  comments_with_author_id = sum(author_counts$n),
+  
+  unique_authors = nrow(author_counts),
+  
+  top_10_percent_author_share = share_top(
+    author_counts$n,
+    0.10
+  ),
+  
+  exact_duplicate_texts = sum(
+    duplicated(comments_all$text_original)
+  ),
+  
+  normalized_duplicate_texts = sum(
+    duplicated(
+      str_squish(
+        str_to_lower(comments_all$text_original)
+      )
+    )
+  )
+)
+
+authorship_summary
+```
+
+```{r}
+write_csv(
+  authorship_summary,
+  file.path(dir_out, "authorship_summary.csv")
+)
+```
+
+This distinguishes exact duplicate texts from duplicates identified after lowercasing and removing excess whitespace.
+
+Repeated comment text is not automatically evidence of bots or coordinated behavior. It could also reflect slogans, common reactions or repeated participation.
+
+### **Additional analysis: Were pre-election comments actually written before the election?**
+
+```{r}
+timing_summary <- comments_all |>
+  group_by(channel_title, period) |>
+  summarise(
+    total_comments = n(),
+    
+    written_after_election = sum(
+      date > election_day,
+      na.rm = TRUE
+    ),
+    
+    share_written_after = mean(
+      date > election_day,
+      na.rm = TRUE
+    ),
+    
+    .groups = "drop"
+  )
+
+timing_summary
+```
+
+```{r}
+write_csv(
+  timing_summary,
+  file.path(dir_out, "comment_timing.csv")
+)
+```
+
+## **3b. Read, then count — Quanteda**
+
+### **i. Create the corpus**
+
+Unit of analysis is the individual comment, including replies.
+
+```{r}
+corpus_data <- comments_all |>
+  filter(
+    !is.na(text_original),
+    text_original != ""
+  ) |>
+  select(
+    comment_id,
+    text_original,
+    channel_title,
+    video_id,
+    is_reply,
+    like_count,
+    date,
+    period
+  )
+```
+
+```{r}
+corp_yt <- corpus(
+  corpus_data,
+  docid_field = "comment_id",
+  text_field = "text_original"
+)
+```
+
+```{r}
+ndoc(corp_yt)
+
+names(docvars(corp_yt))
+```
+
+Create two token sets. One preserves the context for reading, while the other is cleaned for quantitative analysis.
+
+```{r}
+toks_read <- tokens(corp_yt)
+```
+
+```{r}
+toks_base <- tokens(
+  corp_yt,
+  remove_punct = TRUE,
+  remove_symbols = TRUE,
+  remove_url = TRUE,
+  split_hyphens = TRUE
+) |>
+  tokens_remove(
+    pattern = "^@",
+    valuetype = "regex"
+  ) |>
+  tokens_tolower()
+```
+
+### **Method explanation**
+
+Each individual comment or reply is treated as one document. URLs, punctuation, symbols and user mentions are removed for quantitative analysis, and tokens are converted to lowercase. Emoji are excluded from the intended text features, although they may communicate sentiment that the dictionary cannot capture. Stopwords are retained initially to preserve the context needed for phrase identification and sentiment analysis.
+
+### **ii. Keyword-in-context analysis**
+
+```{r}
+kwic_patterns <- c(
+  "democrat*",
+  "republican*",
+  "trump",
+  "vote*",
+  "ballot*"
+)
+```
+
+Generate the KWIC results.
+
+```{r}
+set.seed(6302)
+
+kwic_sample <- map_dfr(
+  kwic_patterns,
+  
+  function(word) {
+    
+    results <- kwic(
+      toks_read,
+      pattern = word,
+      valuetype = "glob",
+      case_insensitive = TRUE,
+      window = 8
+    ) |>
+      as.data.frame() |>
+      as_tibble()
+    
+    results |>
+      slice_sample(
+        n = min(20, nrow(results))
+      ) |>
+      mutate(
+        pattern = word,
+        total_hits = nrow(results)
+      )
+  }
+)
+```
+
+```{r}
+kwic_sample <- kwic_sample |>
+  mutate(use = NA_character_)
+```
+
+```{r}
+write_csv(
+  kwic_sample,
+  file.path(dir_yt, "kwic_reading.csv")
+)
+```
+
+Classify each occurrence using the following codebook:
+
+| Category  | Meaning                                       |
+|-----------|-----------------------------------------------|
+| Party     | Refers to a political party or its supporters |
+| Candidate | Refers to a candidate or political figure     |
+| Process   | Refers to voting or electoral procedures      |
+| Grievance | Expresses a complaint or distrust             |
+| Other     | Does not fit the previous categories          |
+
+```{r}
+kwic_coded <- read_csv(
+  file.path(dir_yt, "kwic_reading_edit.csv"),
+  show_col_types = FALSE
+)
+```
+
+```{r}
+stopifnot(
+  all(kwic_coded$use %in% c(
+    "party",
+    "candidate",
+    "process",
+    "grievance",
+    "other"
+  ))
+)
+```
+
+```{r}
+kwic_tally <- kwic_coded |>
+  count(pattern, total_hits, use) |>
+  group_by(pattern) |>
+  mutate(
+    proportion = n / sum(n)
+  ) |>
+  ungroup()
+
+kwic_tally
+```
+
+```{r}
+write_csv(
+  kwic_tally,
+  file.path(dir_out, "kwic_tally.csv")
+)
+```
+
+```{r}
+kwic_table <- kwic_tally |>
+  select(pattern, use, n) |>
+  pivot_wider(
+    names_from = use,
+    values_from = n,
+    values_fill = 0
+  )
+
+kwic_table
+```
+
+### **iii. Phrases as features**
+
+The five required phrases are:
+
+```{r}
+required_phrases <- c(
+  "house majority",
+  "senate race",
+  "early voting",
+  "mail in",
+  "election fraud"
+)
+```
+
+```{r}
+my_phrases <- c(
+  "vote blue",
+  "Republicans will win"
+)
+```
+
+```{r}
+all_phrases <- c(
+  required_phrases,
+  my_phrases
+)
+```
+
+```{r}
+toks_yt <- toks_base |>
+  tokens_compound(
+    pattern = phrase(all_phrases)
+  ) |>
+  tokens_remove(
+    stopwords("en")
+  )
+```
+
+```{r}
+dfm_yt <- dfm(toks_yt)
+
+dfm_yt
+```
+
+Count the phrases by period, including those that have zero occurrences.
+
+```{r}
+phrase_features <- str_replace_all(
+  all_phrases,
+  " ",
+  "_"
+)
+```
+
+```{r}
+phrase_dfm <- dfm_yt |>
+  dfm_group(
+    groups = docvars(dfm_yt, "period")
+  ) |>
+  dfm_match(
+    features = phrase_features
+  )
+```
+
+```{r}
+phrase_frequency <- convert(
+  phrase_dfm,
+  to = "data.frame"
+) |>
+  as_tibble() |>
+  pivot_longer(
+    -doc_id,
+    names_to = "phrase",
+    values_to = "frequency"
+  ) |>
+  rename(period = doc_id)
+
+phrase_frequency
+```
+
+```{r}
+write_csv(
+  phrase_frequency,
+  file.path(dir_out, "phrase_frequency.csv")
+)
+```
+
+Visualization
+
+```{r}
+p_phrases <- ggplot(
+  phrase_frequency,
+  aes(
+    x = phrase,
+    y = frequency,
+    fill = period
+  )
+) +
+  geom_col(position = "dodge") +
+  coord_flip() +
+  labs(
+    title = "Election-Related Phrases Before and After Election Day",
+    x = NULL,
+    y = "Frequency"
+  ) +
+  theme_minimal()
+
+p_phrases
+```
+
+```{r}
+ggsave(
+  file.path(dir_out, "phrase_frequency.png"),
+  p_phrases,
+  width = 8,
+  height = 5
+)
+```
+
+### **iv. Keyness analysis**
+
+I would produce four keyness plots.
+
+| Comparison | Target             | Reference           |
+|------------|--------------------|---------------------|
+| 1          | NBC News           | Fox News + WFAA     |
+| 2          | Fox News           | NBC News + WFAA     |
+| 3          | WFAA               | NBC News + Fox News |
+| 4          | After Election Day | Before Election Day |
+
+First, group the document-feature matrix by channel.
+
+```{r}
+dfm_channel <- dfm_group(
+  dfm_yt,
+  groups = docvars(
+    dfm_yt,
+    "channel_title"
+  )
+)
+
+docnames(dfm_channel)
+```
+
+**NBC News against the other channels**
+
+```{r}
+key_nbc <- textstat_keyness(
+  dfm_channel,
+  target = "NBC News"
+)
+
+textplot_keyness(
+  key_nbc,
+  n = 15
+)
+```
+
+**Fox News against the other channels**
+
+```{r}
+key_fox <- textstat_keyness(
+  dfm_channel,
+  target = "Fox News"
+)
+
+textplot_keyness(
+  key_fox,
+  n = 15
+)
+```
+
+**WFAA against the other channels**
+
+```{r}
+key_wfaa <- textstat_keyness(
+  dfm_channel,
+  target = "WFAA"
+)
+
+textplot_keyness(
+  key_wfaa,
+  n = 15
+)
+```
+
+**After versus before Election Day**
+
+```{r}
+dfm_period <- dfm_group(
+  dfm_yt,
+  groups = docvars(
+    dfm_yt,
+    "period"
+  )
+)
+```
+
+```{r}
+key_period <- textstat_keyness(
+  dfm_period,
+  target = "After"
+)
+
+textplot_keyness(
+  key_period,
+  n = 15
+)
+```
+
+```{r}
+keyness_results <- list(
+  NBC = key_nbc,
+  Fox = key_fox,
+  WFAA = key_wfaa,
+  Period = key_period
+)
+```
+
+```{r}
+iwalk(keyness_results, function(result, label) {
+  
+  write_csv(
+    bind_rows(
+      head(result, 20),
+      tail(result, 20)
+    ),
+    file.path(
+      dir_out,
+      paste0("keyness_", label, ".csv")
+    )
+  )
+  
+  ggsave(
+    file.path(
+      dir_out,
+      paste0("keyness_", label, ".png")
+    ),
+    textplot_keyness(result, n = 15),
+    width = 8,
+    height = 6
+  )
+})
+```
+
+### **v. Sentiment analysis**
+
+I will use the positive and negative word categories for a transparent baseline.
+
+```{r}
+lsd <- data_dictionary_LSD2015[
+  c("positive", "negative")
+]
+```
+
+```{r}
+dfm_sentiment <- dfm(toks_base) |>
+  dfm_lookup(
+    dictionary = lsd
+  )
+```
+
+```{r}
+sentiment_doc <- convert(
+  dfm_sentiment,
+  to = "data.frame"
+) |>
+  as_tibble() |>
+  bind_cols(
+    as_tibble(
+      docvars(dfm_sentiment)
+    )
+  )
+```
+
+Classify each comment
+
+```{r}
+sentiment_doc <- sentiment_doc |>
+  mutate(
+    
+    net_sentiment = positive - negative,
+    
+    dictionary_sentiment = case_when(
+      positive > negative ~ "positive",
+      negative > positive ~ "negative",
+      TRUE ~ "neither"
+    )
+  )
+```
+
+Aggregate by channel and period
+
+```{r}
+sentiment_summary <- sentiment_doc |>
+  group_by(channel_title, period) |>
+  summarise(
+    
+    comments = n(),
+    
+    positive_words = sum(positive),
+    
+    negative_words = sum(negative),
+    
+    net_tone = if_else(
+      positive_words + negative_words > 0,
+      
+      (positive_words - negative_words) /
+        (positive_words + negative_words),
+      
+      NA_real_
+    ),
+    
+    positive_share = mean(
+      dictionary_sentiment == "positive"
+    ),
+    
+    negative_share = mean(
+      dictionary_sentiment == "negative"
+    ),
+    
+    neither_share = mean(
+      dictionary_sentiment == "neither"
+    ),
+    
+    .groups = "drop"
+  )
+
+sentiment_summary
+```
+
+```{r}
+write_csv(
+  sentiment_summary,
+  file.path(dir_out, "sentiment_summary.csv")
+)
+```
+
+The net tone measure is:
+
+$\text{Net tone} =\frac{P-N}{P+N}$
+
+Where $P$ is the number of positive dictionary matches and $N$ is the number of negative dictionary matches.
+
+It ranges from −1 to +1.
+
+#### **Visualization 1: Net sentiment by channel and period**
+
+```{r}
+p_sentiment <- ggplot(
+  sentiment_summary,
+  aes(
+    x = channel_title,
+    y = net_tone,
+    fill = period
+  )
+) +
+  geom_col(position = "dodge") +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  labs(
+    title = "Net Sentiment Before and After Election Day",
+    x = NULL,
+    y = "Net sentiment"
+  ) +
+  theme_minimal()
+
+p_sentiment
+```
+
+```{r}
+ggsave(
+  file.path(dir_out, "sentiment_net.png"),
+  p_sentiment,
+  width = 8,
+  height = 5
+)
+```
+
+#### **Visualization 2: Distribution of sentiment classifications**
+
+```{r}
+sentiment_distribution <- sentiment_doc |>
+  count(
+    channel_title,
+    period,
+    dictionary_sentiment
+  ) |>
+  group_by(channel_title, period) |>
+  mutate(
+    share = n / sum(n)
+  ) |>
+  ungroup()
+```
+
+```{r}
+p_sentiment_distribution <- ggplot(
+  sentiment_distribution,
+  aes(
+    x = channel_title,
+    y = share,
+    fill = dictionary_sentiment
+  )
+) +
+  geom_col() +
+  facet_wrap(~period) +
+  scale_y_continuous(
+    labels = scales::label_percent()
+  ) +
+  scale_fill_manual(
+    values = c(
+      "positive" = "#4B9276",
+      "negative" = "#C65D57",
+      "neither" = "#B8B8B8"
+    )
+  ) +
+  labs(
+    title = "Comment Sentiment by Channel and Period",
+    x = NULL,
+    y = "Share of comments",
+    fill = "Sentiment"
+  ) +
+  theme_minimal()
+
+p_sentiment_distribution
+```
+
+```{r}
+ggsave(
+  file.path(dir_out, "sentiment_distribution.png"),
+  p_sentiment_distribution,
+  width = 9,
+  height = 5
+)
+```
+
+Validate the sentiment dictionary
+
+### **Step 1. Randomly sample 40 comments**
+
+```{r}
+set.seed(6302)
+
+hand_sample <- sentiment_doc |>
+  slice_sample(n = 40) |>
+  select(
+    doc_id,
+    dictionary_sentiment
+  ) |>
+  left_join(
+    comments_all |>
+      select(
+        doc_id = comment_id,
+        text_original
+      ),
+    by = "doc_id",
+    relationship = "one-to-one"
+  )
+```
+
+Blind coding sheet without the dictionary predictions.
+
+```{r}
+hand_sample |>
+  select(doc_id, text_original) |>
+  mutate(
+    manual_sentiment = NA_character_
+  ) |>
+  write_csv(
+    file.path(dir_yt, "handcode_sample.csv")
+  )
+```
+
+```{r}
+hand_sample |>
+  select(
+    doc_id,
+    dictionary_sentiment
+  ) |>
+  saveRDS(
+    file.path(dir_yt, "handcode_predictions.rds")
+  )
+```
+
+### **Step 2. Manually classify the 40 comments**
+
+| Classification | Definition |
+|----|----|
+| Positive | Expresses approval, satisfaction, hope, praise or celebration |
+| Negative | Expresses anger, criticism, disappointment, fear or hostility |
+| Neither | Factual, unclear, mixed or lacking a dominant sentiment |
+
+### **Step 3. Calculate agreement**
+
+```{r}
+hand_coded <- read_csv(
+  file.path(dir_yt, "handcode_sample_edit.csv"),
+  show_col_types = FALSE
+) |>
+  left_join(
+    readRDS(
+      file.path(dir_yt, "handcode_predictions.rds")
+    ),
+    by = "doc_id",
+    relationship = "one-to-one"
+  )
+```
+
+```{r}
+stopifnot(
+  nrow(hand_coded) == 40,
+  all(hand_coded$manual_sentiment %in% c(
+    "positive",
+    "negative",
+    "neither"
+  ))
+)
+```
+
+```{r}
+agreement <- mean(
+  hand_coded$manual_sentiment ==
+    hand_coded$dictionary_sentiment
+)
+
+agreement
+```
+
+```{r}
+agreement * 100
+```
+
+```{r}
+confusion_matrix <- table(
+  Manual = factor(
+    hand_coded$manual_sentiment,
+    levels = c(
+      "positive", "negative", "neither"
+    )
+  ),
+  
+  Dictionary = factor(
+    hand_coded$dictionary_sentiment,
+    levels = c(
+      "positive", "negative", "neither"
+    )
+  )
+)
+
+confusion_matrix
+```
+
+**Step 6. Examine disagreement**
+
+```{r}
+disagreements <- hand_coded |>
+  filter(
+    manual_sentiment != dictionary_sentiment
+  )
+disagreements
+```
+
+## **3c. Compare with Assignment 6**
+
+| Dimension | Biden–Xi tweets (2021) | Presidential documents mentioning Xi | YouTube midterm comments (2026) |
+|----|----|----|----|
+| Who produced the text | Twitter users | Presidential administration and government officials | Self-selected YouTube commenters |
+| For whom | Followers and broader online audiences | Public, media, policymakers and international audiences | Other viewers and participants |
+| What selected it | Keywords, dates and archived dataset availability | Document inclusion and search criteria | Channel selection, title filter, view count, API ordering and comment cap |
+| How accessible is it | Dependent on archive and platform access | Generally accessible through institutional archives | Public API with access and retention restrictions |
+| Can it be collected again | Exact reproduction depends on the archived dataset | Relatively high if the archive remains stable | Limited because comments and rankings change |
+| What kind of claim can it support | Self-selection, keyword selection and platform participation | Institutional and editorial selection | Self-selection, moderation, ranking, repeated authors and video selection |
+| Appropriate inference | Discourse among the collected Twitter users | Official government communication | Discourse within the collected comment sections |
+| Representative of the public? | No | No | No |
+
+### **Interpretation**
+
+Although all three datasets contain political text, they are generated through different processes. Tweets and YouTube comments are produced by self-selected platform users, while presidential documents represent institutional communication. YouTube comments are further conditioned by the videos under which they appear, the audiences those videos attract, moderation and the order in which the API retrieves comments. Therefore, differences in language across the three datasets cannot simply be interpreted as differences in public opinion. Instead, each dataset provides evidence about a particular communication environment.
+
+# **4. Submit**
+
+## **4a. Final report**
+
+**Video discovery and search rankings.** I searched YouTube for “US midterm election” using relevance and view count for videos published before and after Election Day. Although the same search term and publication windows were used for both orderings, only 27 videos appeared in both pre-election lists and 35 in both post-election lists. The channels dominating each ordering also differed, with FRANCE 24 English appearing most frequently in the relevance results and CNN in the view-count results. This demonstrates that the search results depend on how YouTube ranks videos rather than representing a random sample of election coverage.
+
+**Channel-based collection.** To examine different news environments, I selected NBC News, Fox News and WFAA, representing national, cable and local news coverage. Reaching September 1 required 330 playlist pages across the three channels. The title filter performed well within the validation sample. All 20 retained titles were classified as relevant, while all 20 excluded titles were classified as irrelevant. Although no classification errors were identified in the sample, this does not guarantee perfect performance across the entire collection. To reduce the inclusion of unrelated political events, I manually screened candidate videos before selecting the most-viewed relevant videos. Actual quota consumption was 10 search calls and 438 data units, compared with my initial estimates.
+
+**Characteristics of the collection.** The final dataset contains 4999 comments from 18 videos. Differences between reported and received comments were largely attributable to reached cap of 300 comments, although moderation, deletion and changing comment counts may also have contributed. Replies accounted for 18.5% of the collected comments. The top 1% of comments received 44.75% of all likes. Similarly, the most active 10% of identifiable authors produced 24.3% of comments associated with known authors.
+
+**Language and keyness.** The keyword-in-context analysis revealed that “democrat” was primarily used to refer to political parties and their supporters, while “ballot” appeared evenly in all the identified keywords. In addition to the required phrases, I identified "vote blue" and "Republicans will win" through the manual reading. Keyness analysis showed that NBC News comments were distinguished by the terms steve, kornacki, serbia, Fox News by fox, vance, iran, and WFAA by texas, paxton, latinos. These differences may reflect the topics covered by each channel as well as the characteristics of the people who chose to comment.
+
+**Sentiment and validation.** The Lexicoder Sentiment Dictionary indicated that NBC News had the most positive net sentiment before Election Day, while Fox News had the most negative. After Election Day, each channel overall retained their positive or negative net scores respectively, with NBC News having an overwhelming positive increase in the net sentiment after the election. To assess the dictionary's performance, I manually classified 40 randomly selected comments. Agreement between the manual and dictionary classifications was 57.5%. Disagreements were particularly evident in comments involving facts or lack of emotional language phrases which were classified as positive and manually classified as neither negative nor positive. Consequently, dictionary-based sentiment should be interpreted as an approximation of textual tone rather than a direct measure of political support or opposition.
+
+**The data-generating process.** Compared with the Biden–Xi tweets and presidential documents analyzed in Assignment 6, YouTube comments represent a different communication environment. The presidential documents reflect institutional communication, whereas tweets and comments reflect the participation of selected platform users. YouTube comments are additionally shaped by the videos selected, channel audiences, moderation, API ordering and repeated participation. Since the collection was retrospective, comments under pre-election videos were not necessarily written before Election Day. Furthermore, the comment sections may change through additional participation and deletion. Therefore, the findings describe the comments retrieved from the selected videos at the time of collection rather than the political opinions of voters, all YouTube users or even the complete audiences of the three channels.
+
+## Data Note
+
+```{r}
+packageVersion("tuber")
+```
+
+**Source.** Public video metadata and comments were collected through the YouTube Data API v3 using the R package tuber 3.0.0.
+
+**Permission and retention.** The collection was conducted using an API key and within the applicable API quota limits. Following the YouTube API Developer Policies, raw comments are stored privately and excluded from the public repository. The pre and post-election collection must be deleted in 30 days. Only collection logs, manifests, aggregate statistics, visualizations and reproducible code are published. No YouTube pages or transcripts were scraped outside the API.
+
+**Method.** The search term was “US midterm election,” using relevance and view count as the two search orderings, with a maximum of 100 results per ordering. The pre-election window covers September 1–October 27, 2026, and the post-election window covers November 4 - 26, 2026. Videos were retrieved from the uploads playlists of NBC News, Fox News and WFAA using the title filter "midterm\|election\|senate\|house race\|ballot\|congress\|voting\|governor".
+
+**Selection.** Candidate videos were manually screened for relevance to the 2026 US midterm elections. Up to three of the most-viewed relevant videos were selected from each channel and period, with a maximum of 300 comments retained per video. Individual comments, including replies, constitute the unit of analysis.
+
+**Known gaps.** The collection excludes people who do not comment, viewers whose comments were removed or held for review, and comments not returned within the collection limit. Commenters cannot be assumed to be US voters or residents of the areas covered by the channels. Search rankings, comment availability and view counts may change over time. The pre-election period refers to video publication dates rather than necessarily the dates on which comments were written. Repeating the collection using the same code and manifests may therefore produce a different dataset.
