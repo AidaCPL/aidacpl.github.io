@@ -6,3 +6,27 @@
 
 /.quarto/
 **/*.quarto_ipynb
+data/
+# Private data
+data/
+backup_assign07/
+
+# R environment and backups
+.RData
+.Rhistory
+.Rproj.user/
+*.RData
+*.rds
+
+# API credentials
+.Renviron
+
+# Quarto temporary files
+.quarto/
+
+# Assignment drafts
+_draft_assign07.qmd
+draft_assign07.qmd
+
+# Mac files
+.DS_Store
